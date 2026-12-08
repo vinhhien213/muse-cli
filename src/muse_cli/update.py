@@ -74,7 +74,7 @@ def _load_state():
 
 def _save_state(data):
     try:
-        os.makedirs(os.path.dirname(STATE_FILE), exist_ok=True)
+        os.makedirs(os.path.dirname(STATE_FILE), mode=0o700, exist_ok=True)
         tmp = STATE_FILE + ".tmp"
         with open(tmp, "w") as fh:
             json.dump(data, fh)

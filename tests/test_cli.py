@@ -29,6 +29,22 @@ class LocalNameTest(unittest.TestCase):
             self.assertEqual(cli._local_name(path, "out"), os.path.join("out", "download"))
 
 
+class ConfigDirTest(unittest.TestCase):
+    def test_created_private_and_an_open_one_is_tightened(self):
+        old_umask = os.umask(0)
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                made = os.path.join(tmp, "muse-cli")
+                with patch.object(cli, "CONFIG_DIR", made):
+                    cli.ensure_config_dir()
+                    self.assertEqual(stat.S_IMODE(os.stat(made).st_mode), 0o700)
+                    os.chmod(made, 0o755)   # what earlier versions left behind
+                    cli.ensure_config_dir()
+                    self.assertEqual(stat.S_IMODE(os.stat(made).st_mode), 0o700)
+        finally:
+            os.umask(old_umask)
+
+
 class AuthExportTest(unittest.TestCase):
     def test_cookie_file_is_private_and_old_one_is_backed_up(self):
         jar = [{"name": "hatch_sess", "value": "secret", "domain": ".muse.ai"}]

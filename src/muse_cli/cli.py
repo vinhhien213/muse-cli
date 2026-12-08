@@ -31,6 +31,18 @@ TOKENS_FILE = os.path.join(CONFIG_DIR, "tokens.json")
 TOKEN_TTL = 15 * 60  # seconds a cached gateway token is tried before refetching
 
 
+def ensure_config_dir():
+    """Create the config dir private to the user, and tighten one made earlier.
+
+    It holds the login cookies, cached tokens and the chat prompt history.
+    """
+    os.makedirs(CONFIG_DIR, mode=0o700, exist_ok=True)
+    try:
+        os.chmod(CONFIG_DIR, 0o700)
+    except OSError:
+        pass
+
+
 def load_config():
     import secrets
     cfg = {}
@@ -48,7 +60,7 @@ def load_config():
             cfg["node_id"] = secrets.token_hex(8)
             changed = True
     if changed:
-        os.makedirs(CONFIG_DIR, exist_ok=True)
+        ensure_config_dir()
         with open(CONFIG_FILE, "w") as fh:
             json.dump(cfg, fh, indent=2)
     return cfg
@@ -106,7 +118,7 @@ def _cached_tokens(cookies):
 def _save_tokens(cookies, tokens):
     # Same protection as cookies.txt: the tokens are a short-lived login.
     try:
-        os.makedirs(CONFIG_DIR, exist_ok=True)
+        ensure_config_dir()
         tmp = TOKENS_FILE + ".tmp"
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         # The mode above only applies when the tmp file is created. A tmp
@@ -343,7 +355,7 @@ def _print_need_browser_login(err):
 
 
 def cmd_auth_export(args):
-    os.makedirs(CONFIG_DIR, exist_ok=True)
+    ensure_config_dir()
     choice = getattr(args, "browser", None) or "auto"
     jar, source = None, "Chrome"
     if choice != "agent-browser":

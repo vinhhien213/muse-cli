@@ -15,7 +15,8 @@ try:
 except ImportError:
     readline = None
 
-from .cli import CONFIG_DIR, build_parser, cmd_auth_export, connect, fmt_event, load_config, start_session
+from .cli import (CONFIG_DIR, build_parser, cmd_auth_export, connect, ensure_config_dir, fmt_event,
+                  load_config, start_session)
 from .gateway import AuthError, GatewayError
 
 WAIT = 300   # seconds to wait for the first reply
@@ -43,7 +44,7 @@ def load_state():
 
 
 def save_state(st):
-    os.makedirs(CONFIG_DIR, exist_ok=True)
+    ensure_config_dir()
     json.dump(st, open(STATE, "w"), indent=2)
 
 
@@ -329,7 +330,7 @@ def cmd_chat(_args):
     finally:
         if readline is not None:
             try:
-                os.makedirs(CONFIG_DIR, exist_ok=True)
+                ensure_config_dir()
                 readline.set_history_length(1000)
                 readline.write_history_file(HISTFILE)
             except OSError:
