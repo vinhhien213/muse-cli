@@ -83,8 +83,9 @@ class UpdateCommandTest(unittest.TestCase):
                 update.cmd_update(self.args())
         self.assertEqual(ctx.exception.code, 0)
         self.assertEqual(call.call_args_list[0].args[0], ["uv", "tool", "upgrade", "muse-cli"])
+        # -I keeps a muse_cli/ folder in the current directory from shadowing the install.
         self.assertEqual(call.call_args_list[1].args[0][1:],
-                         ["-m", "muse_cli", "update", "--skill"])
+                         ["-I", "-m", "muse_cli", "update", "--skill"])
 
     def test_no_skill_refresh_when_not_installed_or_upgrade_failed(self):
         for exists_path, code in (("/nonexistent/SKILL.md", 0), (__file__, 1)):

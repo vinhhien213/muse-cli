@@ -177,7 +177,9 @@ def cmd_update(args):
     if code == 0 and os.path.exists(skill_path()):
         # The upgrade replaced this package on disk, so refresh the skill from
         # a new interpreter that loads the new version's bundled copy.
-        refreshed = subprocess.call([sys.executable, "-m", "muse_cli", "update", "--skill"])
+        # -I: without it `-m` puts the current directory first on sys.path, so a
+        # muse_cli/ folder in the user's cwd would run instead of the install.
+        refreshed = subprocess.call([sys.executable, "-I", "-m", "muse_cli", "update", "--skill"])
         if refreshed != 0:
             print("skill not refreshed; run `muse-cli update --skill`", file=sys.stderr)
     raise SystemExit(code)
