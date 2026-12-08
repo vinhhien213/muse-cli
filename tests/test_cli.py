@@ -477,6 +477,23 @@ class NewCommandsTest(unittest.TestCase):
             self.assertEqual(res["file"], os.path.join(os.path.abspath(tmp), "evil.sh"))
             self.assertEqual(read(res["file"]), "hi")
 
+    def test_email_attachment_force_does_not_write_through_a_symlink(self):
+        gw = MagicMock()
+        gw.call_json.return_value = {"content_base64": "aGk=",
+                                     "metadata": {"filename": "a.txt", "mime_type": "text/plain"}}
+        with tempfile.TemporaryDirectory() as tmp:
+            target = os.path.join(tmp, "victim.txt")
+            with open(target, "w") as fh:
+                fh.write("keep")
+            outdir = os.path.join(tmp, "out")
+            os.mkdir(outdir)
+            os.symlink(target, os.path.join(outdir, "a.txt"))
+            res = self.run_cmd(cli.cmd_email_attachment, gw, message="m1", index=0,
+                               output=outdir, force=True)
+            self.assertEqual(read(target), "keep")
+            self.assertFalse(os.path.islink(res["file"]))
+            self.assertEqual(read(res["file"]), "hi")
+
     def test_export_name_from_content_disposition(self):
         self.assertEqual(cli._export_name({"content-disposition": 'attachment; filename="EYI Package.zip"'}),
                          "EYI Package.zip")

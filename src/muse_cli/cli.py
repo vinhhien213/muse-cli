@@ -1045,9 +1045,7 @@ def cmd_email_attachment(args):
     if os.path.exists(dest) and not args.force:
         out({"file": os.path.abspath(dest), "skipped": "exists"}); return
     data = base64.b64decode(d["content_base64"])
-    os.makedirs(args.output, exist_ok=True)
-    with open(dest, "wb") as fh:
-        fh.write(data)
+    _write_atomic(dest, data)   # never writes through a symlink planted at dest
     out({"file": os.path.abspath(dest), "bytes": len(data),
          "mime": meta.get("mime_type") or d.get("mime_type")})
 
