@@ -46,12 +46,14 @@ class ConfigDirTest(unittest.TestCase):
 
 
 class AuthExportTest(unittest.TestCase):
-    def test_cookie_file_is_private_and_old_one_is_backed_up(self):
+    def test_cookie_file_is_private_and_replaces_the_old_one_without_a_backup(self):
         jar = [{"name": "hatch_sess", "value": "secret", "domain": ".muse.ai"}]
         with tempfile.TemporaryDirectory() as tmp:
             cookies = os.path.join(tmp, "cookies.txt")
             with open(cookies, "w") as fh:
                 fh.write("hatch_sess=old")
+            with open(cookies + ".bak", "w") as fh:   # left by an older version
+                fh.write("hatch_sess=stale")
             old_umask = os.umask(0)
             try:
                 with patch.object(cli, "CONFIG_DIR", tmp), \
@@ -66,7 +68,8 @@ class AuthExportTest(unittest.TestCase):
                 os.umask(old_umask)
             self.assertEqual(stat.S_IMODE(os.stat(cookies).st_mode), 0o600)
             self.assertIn("hatch_sess\tsecret", read(cookies))
-            self.assertEqual(read(cookies + ".bak"), "hatch_sess=old")
+            self.assertFalse(os.path.exists(cookies + ".bak"))
+            self.assertFalse(os.path.exists(cookies + ".tmp"))
 
     def test_logged_out_jar_leaves_existing_cookies(self):
         jar = [{"name": "other", "value": "x", "domain": ".muse.ai"}]

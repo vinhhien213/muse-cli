@@ -399,13 +399,23 @@ def cmd_auth_export(args):
             "TRUE" if c.get("secure") else "FALSE",
             str(int(c.get("expires", 0) or 0)), c["name"], c["value"],
         ]))
-    if os.path.exists(COOKIES_FILE):
-        os.replace(COOKIES_FILE, COOKIES_FILE + ".bak")
     # Create the file at 0600 so the cookies are never readable by others,
-    # not even between the write and a later chmod.
-    fd = os.open(COOKIES_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    # not even between the write and a later chmod. Write beside the target and
+    # rename, so a crash never leaves a truncated login behind.
+    tmp = COOKIES_FILE + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        os.fchmod(fd, 0o600)   # a tmp file left by a crashed run keeps its old mode
+    except (AttributeError, OSError):
+        pass
     with os.fdopen(fd, "w") as fh:
         fh.write("\n".join(lines) + "\n")
+    os.replace(tmp, COOKIES_FILE)
+    # Older versions kept the previous login here. It is a live session, so drop it.
+    try:
+        os.remove(COOKIES_FILE + ".bak")
+    except OSError:
+        pass
     print(f"saved {len(jar)} muse.ai cookies to {COOKIES_FILE}"
           + (f" (from {source})" if source != "Chrome" else ""))
 
